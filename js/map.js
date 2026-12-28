@@ -12,8 +12,12 @@
 // ----------------------------------------------------------------------------
 // Parameters.
 // ----------------------------------------------------------------------------
-// Base maps: the address of their tiles, the credit that their owner asks for, and the deepest zoom that the page asks for.
+// Base maps: the address of their tiles, the credit that their owner asks for, and the deepest zoom that the page asks for. With blankTile=false, Esri gives no gray picture where it has no tile.
+const Esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
 const Base_Maps = {
+    "Satellite": { Address: Esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", Credit: "Esri, Vantor, Earthstar Geographics", Zoom: 19 },
+    "Topographic": { Address: Esri + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}?blankTile=false", Credit: "Esri, HERE, Garmin, USGS, NPS, NRCan", Zoom: 19 },
+    "Shaded relief": { Address: Esri + "Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}?blankTile=false", Credit: "Esri, Vantor, Airbus DS, USGS, NGA, NASA", Zoom: 16 },
     "Street map": { Address: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", Credit: "© OpenStreetMap contributors", Zoom: 19 },
     "None": { Address: "", Credit: "", Zoom: 19 }
 };
@@ -145,7 +149,7 @@ const Drawn_Layer = L.Layer.extend({
 // ----------------------------------------------------------------------------
 class Map_Canvas {
     // The chosen base map is one for all maps of the page. The browser remembers it.
-    static base = Base_Maps[localStorage.getItem("Base_Map")] ? localStorage.getItem("Base_Map") : "Street map";
+    static base = Base_Maps[localStorage.getItem("Base_Map")] ? localStorage.getItem("Base_Map") : "Satellite";
     static all = [];
     static lists = [];
     static choose_base(name) {
