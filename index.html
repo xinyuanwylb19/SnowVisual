@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<!-- Created on Dec 27, 2026, Author: Xinyuan Wei. The web version of SnowVisual: its five tabs, which the scripts in js fill. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowVisual</title>
+<meta name="description" content="SnowVisual shows snow surveys by ground-penetrating radar, shows and makes maps of snow water equivalent, builds SWE models and predicts future SWE.">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="css/styles.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script defer src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" integrity="sha384-wQ3lfCxuvLfhHGiSdHF5+e3NZ1zNwEMd8/nII+K7VKChF9llO/OwOcn/aVRkB7az" crossorigin="anonymous"></script>
+<script defer src="js/shared.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/map.js"></script>
+<script defer src="js/charts.js"></script>
+<script defer src="js/gpr.js"></script>
+<script defer src="js/maps.js"></script>
+<script defer src="js/future.js"></script>
+<script defer src="js/model.js"></script>
+<script defer src="js/page.js"></script>
+</head>
+<body>
+<header class="banner">
+    <img src="assets/img/logo.png" alt="" width="78" height="78">
+    <div>
+        <h1>SnowVisual</h1>
+        <p>Snow Visual, Map, and Prediction</p>
+    </div>
+</header>
+<nav class="tab-bar">
+    <div id="tabs" aria-label="Tabs of SnowVisual">
+        <button type="button" data-page="gpr-tab">GPR View</button>
+        <button type="button" data-page="model-tab">Model Development</button>
+        <button type="button" data-page="maps-tab">Map View</button>
+        <button type="button" data-page="future-tab">Future Prediction</button>
+        <button type="button" data-page="team-tab">Team</button>
+    </div>
+    <p id="engine" role="status"></p>
+</nav>
+
+<main>
+<!-- GPR View. -->
+<section id="gpr-tab" class="tab">
+    <div class="cards">
+        <div class="card">
+            <h2>Data</h2>
+            <div class="buttons"><button type="button" id="gpr-upload">Upload GPR Data</button><button type="button" id="gpr-remove" class="plain">Remove GPR Data</button></div>
+            <p class="note" id="gpr-file"></p>
+            <p class="note" id="gpr-note"></p>
+            <p class="note" id="gpr-remarks"></p>
+            <div class="row" id="gpr-crs"><p class="note" id="gpr-crs-note"></p><button type="button" id="gpr-change" class="plain small">Change</button></div>
+            <p class="note" id="gpr-reading" role="status"></p>
+        </div>
+        <div class="card" id="gpr-view-card">
+            <h2>View</h2>
+            <div class="choices-list">
+                <label for="gpr-value">Value</label><select id="gpr-value"></select>
+                <label for="gpr-line">Line</label><select id="gpr-line"></select>
+                <span class="note all" id="gpr-range-label">Color range</span>
+                <div class="range all" id="gpr-range"></div>
+                <label for="gpr-base">Base map</label><select id="gpr-base"></select>
+            </div>
+        </div>
+        <div class="card" id="gpr-statistics-card"><h2>Statistics</h2><div id="gpr-statistics" title="Std. dev. is the standard deviation. Pct. is the percentile."></div></div>
+        <div class="card" id="gpr-point-card"><h2>Clicked point</h2><div id="gpr-point"></div></div>
+    </div>
+    <div class="card content">
+        <div class="split">
+            <div id="gpr-map"></div>
+            <div class="side gpr-side" id="gpr-side">
+                <div class="profile" id="gpr-profile-box">
+                    <div id="gpr-profile"></div>
+                    <label class="check corner" id="gpr-terrain-box" title="Show the elevation below the profile."><input type="checkbox" id="gpr-terrain" checked>Elevation</label>
+                    <div class="dot ring" id="gpr-profile-ring" hidden></div>
+                    <div class="dot mark" id="gpr-profile-mark" hidden></div>
+                    <div class="tip" id="gpr-profile-tip" hidden></div>
+                </div>
+                <div class="pages">
+                    <div class="inner-tabs" id="gpr-tabs">
+                        <button type="button" data-page="gpr-histogram-page">Histogram</button>
+                        <button type="button" data-page="gpr-relation-page">Elevation</button>
+                        <button type="button" data-page="gpr-lines-page">Lines</button>
+                    </div>
+                    <div class="page" id="gpr-histogram-page"><div class="fill" id="gpr-histogram"></div></div>
+                    <div class="page" id="gpr-relation-page"><div class="fill" id="gpr-relation"></div></div>
+                    <div class="page" id="gpr-lines-page">
+                        <div class="table-box"><table id="gpr-lines"></table></div>
+                        <div class="row"><p class="note" id="gpr-lines-note"></p><button type="button" id="gpr-save" class="plain">Save Table</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Model Development. -->
+<section id="model-tab" class="tab" hidden>
+    <div class="cards steps">
+        <div class="card" id="model-card-1">
+            <h2>1 GPR surveys</h2>
+            <div class="table-box low"><table id="model-surveys"></table></div>
+            <button type="button" id="model-add" title="One csv table for each survey year. It needs SWE in m w.e.">Upload GPR Data</button>
+            <button type="button" id="model-add-view" class="plain" title="Add the table that is open in GPR View.">Add GPR View Data</button>
+            <button type="button" id="model-remove" class="plain" title="Remove the chosen table.">Remove GPR Data</button>
+            <label class="row" id="model-crs-row"><span>EPSG of east and north</span><input type="text" id="model-crs" class="short" inputmode="numeric" maxlength="12" title="UTM north: 326, then the zone in two digits. UTM south: 327, then the zone."></label>
+            <div class="step-note" id="model-note-1"></div>
+        </div>
+        <div class="card" id="model-card-2">
+            <h2>2 Terrain</h2>
+            <label class="row"><span>Cell size (m)</span><input type="number" id="model-cell" class="short" min="10" max="10000" step="10"></label>
+            <label class="row"><span>Margin around the surveys (km)</span><input type="number" id="model-margin" class="short" min="0" max="500" step="1"></label>
+            <button type="button" id="model-area" class="plain" title="A polygon shapefile: choose its .shp, .shx, .dbf and .prj files together. The grid covers the study area, and only the cells inside it are used and mapped.">Upload Study Area</button>
+            <button type="button" id="model-area-remove" class="plain" title="Use no study area. The grid reaches the margin around the surveys.">Remove Study Area</button>
+            <p class="note" id="model-area-note"></p>
+            <button type="button" id="model-dem" title="Copernicus GLO-30 elevation. It reaches 50 km around the grid, to find the sea.">Download Elevation Data</button>
+            <button type="button" id="model-elevation" class="plain" title="An elevation GeoTIFF. It should reach the coast, for the distance to the sea.">Upload Elevation Data</button>
+            <button type="button" id="model-factors" class="plain" title="A GeoTIFF with one named band for each terrain factor. Its grid becomes the model grid.">Upload Factor Data</button>
+            <button type="button" id="model-terrain-remove" class="plain" title="Remove the terrain data. This clears steps 2 to 5.">Remove Terrain Data</button>
+            <div class="step-note" id="model-note-2"></div>
+        </div>
+        <div class="card" id="model-card-3">
+            <h2>3 Climate</h2>
+            <div class="row"><span>Years to map</span><input type="number" id="model-first" aria-label="First year to map"><span>to</span><input type="number" id="model-last" aria-label="Last year to map"></div>
+            <button type="button" id="model-climate" title="Daily ERA5 data from Open-Meteo. It covers the survey years and the years to map.">Download Climate Data</button>
+            <button type="button" id="model-climate-file" class="plain" title="A csv or xlsx table: one row for each day and node.">Upload Climate Data</button>
+            <button type="button" id="model-climate-remove" class="plain" title="Remove all climate data. This clears steps 3 to 5.">Remove Climate Data</button>
+            <p class="note">You can upload more than one table.</p>
+            <div class="step-note" id="model-note-3"></div>
+        </div>
+        <div class="card" id="model-card-4">
+            <h2>4 Model</h2>
+            <select id="model-name" aria-label="Model"></select>
+            <span id="model-variables-title">Factors of the model</span>
+            <div class="variables" id="model-variables" role="group" aria-labelledby="model-variables-title"></div>
+            <div class="row top"><p class="note" id="model-variables-note"></p><button type="button" id="model-all" class="plain small" title="Choose every factor again.">Select All</button></div>
+            <label class="check"><input type="checkbox" id="model-compare">Compare all six models (10 to 15 minutes)</label>
+            <button type="button" id="model-fit" title="Three tests: within a year, a new place, a new year. Then the model is fitted with all cells.">Fit and Test Model</button>
+            <div class="step-note" id="model-note-4"></div>
+        </div>
+        <div class="card" id="model-card-5">
+            <h2>5 Maps</h2>
+            <div class="row"><span>Maps of the years</span><input type="number" id="model-map-first" aria-label="First year of the maps"><span>to</span><input type="number" id="model-map-last" aria-label="Last year of the maps"></div>
+            <button type="button" id="model-mask" class="plain" title="The ITS_LIVE land ice mask of the grid. Only its glacier cells are mapped.">Download Mask Data</button>
+            <button type="button" id="model-mask-file" class="plain" title="A GeoTIFF with values above zero on glaciers. Only these cells are mapped.">Upload Mask Data</button>
+            <button type="button" id="model-mask-remove" class="plain" title="Use no mask. Cells off the glaciers are mapped too.">Remove Mask Data</button>
+            <p class="note" id="model-mask-note"></p>
+            <button type="button" id="model-maps" title="Map the SWE of each year.">Make SWE Maps</button>
+            <button type="button" id="model-save" class="plain" title="The model with its data, tests and maps, as a zip file. Future Prediction and the desktop app open its folder.">Download Model Folder</button>
+            <button type="button" id="model-show" class="plain" title="Open the maps in Map View.">Show in Map View</button>
+            <button type="button" id="model-use" class="plain" title="Open the model in Future Prediction.">Show in Future Prediction</button>
+            <div class="step-note" id="model-note-5"></div>
+        </div>
+    </div>
+    <div class="card content column">
+        <div class="inner-tabs" id="model-tabs">
+            <button type="button" data-page="model-cells-page">Cells</button>
+            <button type="button" data-page="model-factors-page">Factors</button>
+            <button type="button" data-page="model-tests-page">Validation</button>
+            <button type="button" data-page="model-maps-page">Maps</button>
+            <span class="gap"></span>
+            <button type="button" id="model-settings" class="plain small" title="Change the settings of the method.">Method Settings</button>
+        </div>
+        <div class="page" id="model-cells-page">
+            <div class="split wide-left">
+                <div id="model-cells-map"><div class="choices"><label>Survey year <select id="model-cells-year"></select></label><label>Base map <select id="model-cells-base"></select></label></div></div>
+                <div class="side panel" id="model-cells-side">
+                    <p class="note">SWE of the cells of each survey (m w.e.)</p>
+                    <div class="table-box fit"><table id="model-cells-table"></table></div>
+                    <div id="model-cells-values"></div>
+                </div>
+            </div>
+        </div>
+        <div class="page" id="model-factors-page">
+            <div class="split">
+                <div id="model-factors-map"><div class="choices"><label>Factor <select id="model-factor"></select></label><label>Year <select id="model-factor-year"></select></label><label>Base map <select id="model-factors-base"></select></label></div></div>
+            </div>
+        </div>
+        <div class="page" id="model-tests-page">
+            <div class="guide still" id="model-tests-guide"></div>
+            <div class="split" id="model-tests-split">
+                <div class="column">
+                    <div class="choices"><label>Test <select id="model-test"></select></label><label>Model <select id="model-tested"></select></label></div>
+                    <div class="fill" id="model-tests-chart"></div>
+                </div>
+                <div class="side panel" id="model-tests-side">
+                    <p class="note" id="model-accuracy-note"></p>
+                    <div class="table-box fit"><table id="model-accuracy"></table></div>
+                    <p class="note" id="model-importance-note">Factor importance, test New place. Bars: rise of the RMSE (m w.e.) when a factor is shuffled.</p>
+                    <div id="model-importance"></div>
+                    <p class="note" id="model-comparison-note">RMSE of each model and test (m w.e.), R² in brackets</p>
+                    <div class="table-box fit" id="model-comparison-box"><table id="model-comparison"></table></div>
+                </div>
+            </div>
+        </div>
+        <div class="page" id="model-maps-page">
+            <div class="split wide-left">
+                <div id="model-maps-map"><div class="choices"><label>Base map <select id="model-maps-base"></select></label></div></div>
+                <div class="side panel" id="model-maps-side">
+                    <p class="note">Mean SWE (m w.e.) and water volume of each year. In range: share of cells with a climate the model knows. Click a year to see its map.</p>
+                    <div class="table-box"><table id="model-maps-table"></table></div>
+                    <p class="note" id="model-maps-note"></p>
+                </div>
+            </div>
+        </div>
+        <div class="step-line"><p class="note" id="model-line" role="status"></p><div class="progress" id="model-bar" hidden><div></div></div><button type="button" id="model-stop" class="plain" hidden>Stop</button></div>
+    </div>
+</section>
+
+<!-- Map View. -->
+<section id="maps-tab" class="tab" hidden>
+    <div class="cards">
+        <div class="card">
+            <h2>Data</h2>
+            <div class="buttons"><button type="button" id="maps-upload">Upload Map Data</button><button type="button" id="maps-remove" class="plain">Remove Map Data</button></div>
+            <button type="button" id="maps-files" class="link">Or choose map files or a zip file</button>
+            <p class="note" id="maps-file"></p>
+            <p class="note" id="maps-note"></p>
+            <div class="progress" id="maps-bar" hidden><div></div></div>
+        </div>
+        <div class="card" id="maps-card">
+            <h2>SWE map</h2>
+            <div class="row"><span class="year" id="maps-name"></span><button type="button" id="maps-play">Play</button></div>
+            <input type="range" id="maps-slider" min="0" max="0" step="1" value="0" aria-label="Shown map">
+            <div class="row"><span class="note" id="maps-first"></span><span class="note" id="maps-last"></span></div>
+            <div class="choices-list">
+                <label for="maps-kind">Show</label><select id="maps-kind"><option value="0">SWE</option><option value="1">Difference from the mean</option></select>
+                <span class="note all">Color range (m w.e.)</span>
+                <div class="range all" id="maps-range"></div>
+                <label for="maps-opacity">Opacity</label><div class="row"><input type="range" id="maps-opacity" min="0" max="100" step="1" value="80"><span id="maps-opacity-text">80 %</span></div>
+                <label for="maps-base">Base map</label><select id="maps-base"></select>
+            </div>
+        </div>
+        <div class="card" id="maps-statistics-card"><h2>Statistics</h2><div id="maps-statistics" title="Std. dev. is the standard deviation. Pct. is the percentile."></div></div>
+        <div class="card" id="maps-cell-card"><h2>Clicked cell</h2><div id="maps-cell"></div></div>
+        <div class="card" id="maps-gpr-card">
+            <h2>GPR points</h2>
+            <label class="check"><input type="checkbox" id="maps-gpr" checked>Show GPR points on the map</label>
+            <p class="note" id="maps-gpr-note"></p>
+        </div>
+    </div>
+    <div class="card content">
+        <div class="split wide-left">
+            <div id="maps-map"></div>
+            <div class="side" id="maps-side">
+                <div class="pages">
+                    <div class="inner-tabs" id="maps-tabs">
+                        <button type="button" data-page="maps-years-page" id="maps-years-tab">Years</button>
+                        <button type="button" data-page="maps-histogram-page">Histogram</button>
+                        <button type="button" data-page="maps-table-page">Table</button>
+                    </div>
+                    <div class="page two" id="maps-years-page"><div class="fill" id="maps-means"></div><div class="fill" id="maps-cells"></div></div>
+                    <div class="page" id="maps-histogram-page"><div class="fill" id="maps-histogram"></div></div>
+                    <div class="page" id="maps-table-page">
+                        <div class="table-box"><table id="maps-table"></table></div>
+                        <div class="row"><p class="note">SWE in m w.e. Click a row to show its map.</p><button type="button" id="maps-save" class="plain">Save Table</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Future Prediction. -->
+<section id="future-tab" class="tab" hidden>
+    <div class="cards">
+        <div class="card">
+            <h2>Model</h2>
+            <div class="buttons"><button type="button" id="future-upload">Upload Model Data</button><button type="button" id="future-remove" class="plain">Remove Model Data</button></div>
+            <button type="button" id="future-zip" class="link">Or choose a zip file of the folder</button>
+            <div class="progress" id="future-upload-bar" hidden><div></div></div>
+            <p class="note" id="future-upload-note"></p>
+            <div id="future-rows"></div>
+            <p class="note" id="future-remarks"></p>
+        </div>
+        <div class="card" id="future-scenario-card">
+            <h2>Climate scenario</h2>
+            <div class="slider-row"><label for="future-warming">Warming</label><input type="range" id="future-warming" min="-2" max="8" step="0.1" value="0"><span class="unit"><input type="number" id="future-warming-box" min="-2" max="8" step="0.1" aria-label="Warming in °C">°C</span></div>
+            <div class="slider-row"><label for="future-precip">Precipitation</label><input type="range" id="future-precip" min="-50" max="50" step="1" value="0"><span class="unit"><input type="number" id="future-precip-box" min="-50" max="50" step="1" aria-label="Change of precipitation in percent">%</span></div>
+            <div class="row"><span class="name">Seasons</span><select id="future-first" aria-label="First season"></select><span>to</span><select id="future-last" aria-label="Last season"></select></div>
+            <div class="buttons"><button type="button" id="future-predict">Predict</button><button type="button" id="future-save" class="plain">Save Maps</button></div>
+            <div class="progress" id="future-predict-bar" hidden><div></div></div>
+            <p class="note" id="future-predict-note" role="status"></p>
+        </div>
+        <div class="card" id="future-change-card">
+            <h2>Climate model</h2>
+            <select id="future-model" aria-label="Climate model"></select>
+            <div class="row"><span class="name">Future</span><input type="number" id="future-from" min="2040" max="2049" value="2040" aria-label="First future season"><span>to</span><input type="number" id="future-to" min="2040" max="2049" value="2049" aria-label="Last future season"></div>
+            <button type="button" id="future-change" class="plain">Get Climate Model Change</button>
+            <div class="progress" id="future-change-bar" hidden><div></div></div>
+            <p class="note" id="future-change-note" role="status"></p>
+        </div>
+    </div>
+    <div class="card content">
+        <div class="split wide-left">
+            <div class="column">
+                <div class="fill" id="future-map"><div class="choices"><label>Map <select id="future-view"><option value="Scenario">SWE of the scenario</option><option value="Today">SWE of today</option><option value="Change">Change of SWE</option></select></label><label>Base map <select id="future-base"></select></label></div></div>
+                <div class="verdict" id="future-verdicts"><p class="note" id="future-verdict"></p><p class="note" id="future-limits"></p></div>
+            </div>
+            <div class="side panel" id="future-side">
+                <div class="row start"><h2>Result</h2><p class="note" id="future-title"></p></div>
+                <div class="table-box fit"><table id="future-table"></table></div>
+                <div class="fill chart-low" id="future-bands"></div>
+                <div class="fill chart-high" id="future-curve"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Team. -->
+<section id="team-tab" class="tab one" hidden>
+    <div class="paper">
+        <div class="card about">
+            <div class="logo-tile"><img src="assets/img/logo.png" alt="" width="77" height="77"></div>
+            <div>
+                <h2>SnowVisual</h2>
+                <p class="note">Version 1.0.0, released 25 October 2026. Web version of 27 December 2026.</p>
+                <p>SnowVisual shows snow surveys by ground-penetrating radar (GPR). It shows and makes maps of snow water equivalent (SWE). It builds SWE models and predicts future SWE.</p>
+                <p>This page does its work in your browser. Your files stay on your computer.</p>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Team</h2>
+            <ul class="members">
+                <li><span>XW</span>Xinyuan Wei<sup>1,2</sup></li>
+                <li><span>SC</span>Seth Campbell<sup>3,4</sup></li>
+                <li><span>SB</span>Scott Braddock<sup>3,4</sup></li>
+                <li><span>KM</span>Kailey Mannello<sup>3,4</sup></li>
+                <li><span>PS</span>Peter Strand<sup>3,4</sup></li>
+                <li><span>KS</span>Kristin Schild<sup>3,4</sup></li>
+            </ul>
+            <ol class="places">
+                <li>Department of Ecology and Conservation Biology, Texas A&amp;M University, College Station, TX 77843, USA</li>
+                <li>Blackland Research &amp; Extension Center, Texas A&amp;M AgriLife Research, Temple, TX 76502, USA</li>
+                <li>School of Earth and Climate Sciences, University of Maine, Orono, ME 04469, USA</li>
+                <li>Climate Change Institute, University of Maine, Orono, ME 04469, USA</li>
+            </ol>
+        </div>
+        <div class="card">
+            <h2>Data sources</h2>
+            <p class="note">The page reads these data from the internet.</p>
+            <dl class="sources">
+                <dt>Satellite base map</dt><dd>Esri World Imagery. Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community.</dd>
+                <dt>Topographic base map</dt><dd>Esri World Topographic Map. Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), (c) OpenStreetMap contributors, and the GIS User Community.</dd>
+                <dt>Shaded relief base map</dt><dd>Esri World Hillshade. Sources: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen, Rijkswaterstaat, GSA, Geoland, FEMA, Intermap, and the GIS user community.</dd>
+                <dt>Street map</dt><dd>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</dd>
+                <dt>Elevation</dt><dd>Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. All rights reserved. Read from the Microsoft Planetary Computer.</dd>
+                <dt>Climate</dt><dd>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0): ERA5 reanalysis of the Copernicus Climate Change Service, and CMIP6 climate models of the HighResMIP project.</dd>
+                <dt>Glacier mask</dt><dd>Land ice mask of ITS_LIVE, the regional glacier and ice sheet surface velocities of NASA MEaSUREs, version 2.</dd>
+            </dl>
+        </div>
+    </div>
+</section>
+</main>
+
+<footer class="status"><p id="status-text"></p><p id="status-note"></p></footer>
+<noscript><p class="noscript">SnowVisual needs JavaScript. Turn it on in your browser and load the page again.</p></noscript>
+</body>
+</html>
